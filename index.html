@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ขอเพลงหน่อย</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Prompt:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#17102b;--panel:#241a42;--panel2:#2e2354;--ink:#fff4e0;--mute:#b9aad6;--hot:#ff5d73;--amber:#ffb703;--line:#3a2d66}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:"Prompt",system-ui,sans-serif;line-height:1.5;
+ background:radial-gradient(120% 60% at 50% -10%,#3b2470 0%,transparent 60%),var(--bg)}
+main{max-width:480px;margin:0 auto;padding:22px 16px 90px}
+h1,h2,.disc-title{font-family:"Mitr","Prompt",sans-serif;font-weight:600}
+h1{font-size:2rem;line-height:1.15;margin:0}
+.lead{color:var(--mute);margin:6px 0 18px}
+h2{font-size:1.1rem;margin:26px 0 10px}
+
+.now{display:flex;gap:16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:16px}
+.disc{position:relative;flex:none;width:120px;height:120px;border-radius:50%;
+ background:repeating-radial-gradient(circle,#0b0716 0 2px,#1e1538 3px 4px),#0b0716;box-shadow:0 8px 24px #0008}
+.playing .disc{animation:spin 7s linear infinite}
+.disc::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 30deg,transparent 0 20%,#ffffff1c 25%,transparent 32% 70%,#ffffff14 76%,transparent 82%)}
+.lab{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;object-fit:cover;background:var(--hot)}
+.disc::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--bg)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.now-t{min-width:0}.now-t small{color:var(--amber);font-weight:500}
+.disc-title{display:block;font-size:1.25rem;line-height:1.25;overflow-wrap:anywhere;margin:2px 0}
+.now-t span{color:var(--mute)}
+
+form{display:flex;gap:8px;margin-top:20px}
+input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--panel);border:2px solid var(--line);border-radius:99px;padding:12px 18px}
+input::placeholder{color:#8f80b3}
+input:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.go{font:inherit;font-weight:500;border:0;border-radius:99px;padding:0 20px;cursor:pointer;background:var(--hot);color:#2a0710}
+
+ul{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px}
+.res .row{background:var(--panel);margin-bottom:8px}
+.art,.ph{width:48px;height:48px;border-radius:10px;flex:none;object-fit:cover;background:var(--panel2)}
+.t{flex:1;min-width:0}.t b{display:block;font-weight:500;overflow-wrap:anywhere}.t span{color:var(--mute);font-size:.88rem}
+.add{flex:none;width:42px;height:42px;border-radius:50%;border:0;cursor:pointer;font-size:1.5rem;line-height:1;background:var(--amber);color:#2b1d00}
+.add:disabled{background:var(--panel2);color:var(--amber);cursor:default}
+.q .row{border-bottom:1px dashed var(--line);border-radius:0;padding-left:2px}
+.num{width:26px;flex:none;text-align:center;font-family:"Mitr",sans-serif;color:var(--hot)}
+.empty{color:var(--mute);padding:8px 2px}
+
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);opacity:0;pointer-events:none;max-width:calc(100% - 32px);
+ background:var(--ink);color:#1b1230;padding:11px 18px;border-radius:99px;font-weight:500;transition:.25s}
+#toast.show{transform:translate(-50%,0);opacity:1}
+@media (prefers-reduced-motion:reduce){.playing .disc{animation:none}#toast{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>ขอเพลงหน่อย</h1>
+  <p class="lead">ค้นหาเพลงที่อยากฟัง แล้วกดเพิ่มเข้าคิว</p>
+
+  <section class="now" id="nowcard" aria-label="กำลังเล่น">
+    <div class="disc"><img class="lab" id="lab" alt="" hidden><div class="lab" id="lab0"></div></div>
+    <div class="now-t" id="now"><span>ยังไม่มีเพลงที่เล่นอยู่</span></div>
+  </section>
+
+  <form id="f"><input id="q" type="search" placeholder="ชื่อเพลงหรือศิลปิน" autocomplete="off" aria-label="ค้นหาเพลง"><button class="go">ค้นหา</button></form>
+  <ul class="res" id="res"></ul>
+
+  <h2>คิวถัดไป</h2>
+  <ul class="q" id="queue"></ul>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const $ = id => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+let tt; const say = t => { const o = $("toast"); o.textContent = t; o.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => o.classList.remove("show"), 3200); };
+const art = u => { if (!u) return el("div", "ph"); const i = el("img", "art"); i.src = u; i.alt = ""; return i; };
+const info = t => { const d = el("div", "t"); d.appendChild(el("b", null, t.name)); d.appendChild(el("span", null, t.artists)); return d; };
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const q = $("q").value.trim(); if (!q) return;
+  say("กำลังค้นหา…"); $("res").textContent = "";
+  try {
+    const r = await fetch("/api/search?q=" + encodeURIComponent(q));
+    const j = await r.json();
+    if (!r.ok) return say(j.error || "ค้นหาไม่สำเร็จ");
+    if (!j.length) return say("ไม่พบเพลงนี้ ลองใช้คำอื่น");
+    $("toast").classList.remove("show");
+    j.forEach(t => {
+      const li = el("li", "row");
+      const b = el("button", "add", "+"); b.type = "button"; b.setAttribute("aria-label", "เพิ่ม " + t.name + " เข้าคิว");
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        try {
+          const r = await fetch("/api/queue", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ uri: t.uri }) });
+          const j = await r.json();
+          if (r.ok) { b.textContent = "✓"; say("เพิ่ม “" + t.name + "” เข้าคิวแล้ว"); loadQueue(); }
+          else { say(j.error || "เพิ่มเพลงไม่สำเร็จ"); b.disabled = false; }
+        } catch (_) { say("เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง"); b.disabled = false; }
+      });
+      li.appendChild(art(t.image)); li.appendChild(info(t)); li.appendChild(b); $("res").appendChild(li);
+    });
+  } catch (_) { say("เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง"); }
+});
+
+async function loadQueue() {
+  try {
+    const j = await (await fetch("/api/queue")).json();
+    const n = $("now"); n.textContent = "";
+    $("nowcard").classList.toggle("playing", !!j.now);
+    if (j.now) {
+      n.appendChild(el("small", null, "กำลังเล่น"));
+      n.appendChild(el("b", "disc-title", j.now.name)); n.appendChild(el("span", null, j.now.artists));
+      if (j.now.image) { $("lab").src = j.now.image; $("lab").hidden = false; $("lab0").hidden = true; }
+    } else { n.appendChild(el("span", null, "ยังไม่มีเพลงที่เล่นอยู่")); $("lab").hidden = true; $("lab0").hidden = false; }
+    const ul = $("queue"); ul.textContent = "";
+    if (!j.queue.length) ul.appendChild(el("li", "empty", "คิวว่าง เพิ่มเพลงแรกได้เลย"));
+    j.queue.forEach((t, i) => { const li = el("li", "row"); li.appendChild(el("span", "num", String(i + 1))); li.appendChild(art(t.image)); li.appendChild(info(t)); ul.appendChild(li); });
+  } catch (_) {}
+}
+loadQueue(); setInterval(loadQueue, 8000);
+</script>
+</body>
+</html>
